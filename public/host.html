@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5e140c" />
+    <meta name="description" content="现场小游戏主持人端和大屏展示端。" />
+    <title>主持人 / 大屏 · 现场小游戏</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="app-bg">
+      <div class="page-layer">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark">福</span>
+            <span>现场小游戏 · 主持台</span>
+          </div>
+          <div class="topbar-actions">
+            <button id="hostSoundButton" class="topbar-text-btn" type="button" aria-pressed="true">音效开</button>
+            <button id="hostHistoryButton" class="topbar-text-btn" type="button">历史记录</button>
+            <button
+              id="hostFeedbackButton"
+              class="topbar-text-btn hidden"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="feedbackOverlay"
+              aria-expanded="false"
+            >
+              提建议
+            </button>
+            <div id="connectionPill" class="connection-pill disconnected">
+              <span class="connection-dot"></span>
+              <span id="connectionLabel">未连接</span>
+            </div>
+            <button id="recreateRoomButton" class="topbar-text-btn hidden" type="button">重新创建房间</button>
+            <button id="fullscreenButton" class="icon-btn" type="button" aria-label="全屏显示" title="全屏显示">
+              ⛶
+            </button>
+          </div>
+        </header>
+
+        <div id="hostNotice" class="connection-banner hidden" role="status"></div>
+
+        <main class="host-wrap">
+          <section id="welcomeView" class="welcome-host">
+            <div class="card welcome-card">
+              <span class="eyebrow">主持台准备中</span>
+              <h1 id="welcomeHeading">正在创建活动房间…</h1>
+              <p id="welcomeDescription">
+                马上为您生成 4 位房间号与现场扫码二维码。
+              </p>
+              <div id="welcomeError" class="error-box hidden" role="alert"></div>
+              <button id="createRoomButton" class="primary-btn hidden" type="button">重新尝试创建</button>
+            </div>
+          </section>
+
+          <section id="lobbyView" class="hidden">
+            <div class="lobby-grid">
+              <div class="card join-panel">
+                <div class="qr-hero-stage">
+                  <div class="qr-frame">
+                    <img id="qrImage" class="qr-image qr-clickable" alt="参与者扫码进入小游戏" title="点击全屏放大二维码" />
+                  </div>
+                </div>
+                <div class="join-copy">
+                  <div class="join-code-block">
+                    <span class="muted">微信扫一扫参与 · 房间号</span>
+                    <strong id="roomCodeLarge" class="room-code-large">----</strong>
+                  </div>
+                  <div class="join-side-meta">
+                    <p>扫码自动带入房间号，填临时昵称即可加入。</p>
+                    <button id="zoomQrButton" class="ghost-btn qr-zoom-btn" type="button">全屏放大二维码</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card lobby-panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">准备大厅</span>
+                    <h2 class="online-title"><span id="onlineCount">0</span> 人在线</h2>
+                  </div>
+                  <div class="participant-count">
+                    <small>已加入</small>
+                    <span id="participantCount">0</span><small>/ <span id="maxPlayers">500</span> 人</small>
+                  </div>
+                </div>
+
+                <div id="chipList" class="chip-list empty-state">还没有人加入，请让参与者扫码</div>
+
+                <div class="picker-block">
+                  <div class="picker-header">
+                    <p class="picker-title">本轮玩什么</p>
+                    <button type="button" id="demoButton" class="demo-button" aria-controls="demoPanel">
+                      <span aria-hidden="true">▶</span> 玩法演示
+                    </button>
+                  </div>
+                  <div id="gameOptions" class="game-options"></div>
+                  <p id="selectedGameDescription" class="selected-game-desc"></p>
+                </div>
+
+                <div class="mode-row">
+                  <strong>游戏难度</strong>
+                  <div class="mode-switch" role="group" aria-label="本轮游戏难度">
+                    <button type="button" data-mode="standard" aria-pressed="true">标准</button>
+                    <button type="button" data-mode="easy" aria-pressed="false">轻松</button>
+                  </div>
+                </div>
+                <section id="demoPanel" class="demo-layout hidden" aria-labelledby="demoTitle">
+                  <canvas id="demoCanvas" width="780" height="1360" aria-label="模拟手机游戏操作"></canvas>
+                  <div class="demo-copy">
+                    <span class="eyebrow" id="demoMode">玩法演示</span>
+                    <h2 id="demoTitle"></h2>
+                    <p id="demoInstruction"></p>
+                    <p id="demoScoring"></p>
+                    <div class="demo-progress"><span id="demoProgress"></span></div>
+                    <p class="demo-status" id="demoStatus"></p>
+                    <button class="secondary-btn" id="demoReplay" type="button">再演示一次</button>
+                    <button class="ghost-btn" id="demoClose" type="button">返回选游戏</button>
+                  </div>
+                </section>
+                <div class="lobby-controls">
+                  <label class="duration-field" for="durationSelect">
+                    每局时长
+                    <select id="durationSelect">
+                      <option value="20000">20 秒</option>
+                      <option value="30000" selected>30 秒</option>
+                      <option value="45000">45 秒</option>
+                    </select>
+                  </label>
+                  <button id="startRoundButton" class="primary-btn" type="button" disabled>开始游戏</button>
+                </div>
+                <p class="round-policy">仅开局时在线者参赛。同分并列，请先说明奖品不足时的处理办法。</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="liveView" class="hidden">
+            <div class="live-grid">
+              <div class="card live-main">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">实时进行中</span>
+                    <h2 id="liveGameHeading" style="margin-top: 10px">接元宝</h2>
+                  </div>
+                </div>
+                <div class="game-stage-card">
+                  <div id="roundTimer" class="round-timer">30<small>秒</small></div>
+                  <div>
+                    <div id="stageEmblem" class="stage-emblem">金</div>
+                    <h2 id="stageStatusTitle">准备开始</h2>
+                    <p id="stageStatusMessage">请参与者看手机，主持人倒计时后统一开始。</p>
+                  </div>
+                </div>
+                <div class="live-controls">
+                  <button id="finishRoundButton" class="danger-btn" type="button">提前结束本轮</button>
+                </div>
+              </div>
+
+              <div class="card live-board">
+                <div class="progress-wrap">
+                  <div class="progress-meta">
+                    <span id="progressStatus">等待开始</span>
+                    <span id="progressPercent">0%</span>
+                  </div>
+                  <div class="progress-track">
+                    <div id="progressFill" class="progress-fill"></div>
+                  </div>
+                </div>
+                <div class="panel-heading">
+                  <h3>实时前 10 名</h3>
+                  <span id="livePlayerCount" class="muted">0 人参与</span>
+                </div>
+                <div id="liveLeaderboard" class="leaderboard"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="resultView" class="hidden">
+            <div class="card result-card">
+              <div class="result-heading">
+                <div>
+                  <span class="eyebrow">本轮完成</span>
+                  <h2 style="margin-top: 9px">最终排行榜</h2>
+                </div>
+                <div class="result-actions">
+                  <button id="resetRoundButton" class="secondary-btn" type="button">再来一轮（保留参与者）</button>
+                  <button id="newRoomButton" class="ghost-btn" type="button">新建房间</button>
+                </div>
+              </div>
+              <div id="podium" class="podium"></div>
+              <div class="result-grid">
+                <div>
+                  <div class="panel-heading">
+                    <h3>完整排名</h3>
+                    <span id="resultSummaryText" class="muted">共 0 人</span>
+                  </div>
+                  <div id="fullLeaderboard" class="leaderboard compact"></div>
+                </div>
+                <aside class="result-summary">
+                  <h3>本轮数据</h3>
+                  <div id="summaryStats" class="summary-stats"></div>
+                </aside>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div id="hostHistoryOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hostHistoryTitle">
+      <div class="history-sheet host-history-sheet">
+        <div class="history-header">
+          <div>
+            <span class="eyebrow">仅保存在这台电脑的浏览器缓存</span>
+            <h2 id="hostHistoryTitle">历史游戏记录</h2>
+          </div>
+          <div class="history-header-actions">
+            <button id="clearHostHistoryButton" class="ghost-btn" type="button">清空缓存</button>
+            <button id="hostHistoryCloseButton" class="icon-modal-close" type="button" aria-label="关闭">×</button>
+          </div>
+        </div>
+        <div class="history-grid">
+          <div id="hostHistoryList" class="history-list host-history-list"></div>
+          <div id="hostHistoryDetail" class="history-detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="qrZoomOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qrZoomTitle">
+      <div class="qr-zoom-sheet">
+        <div class="qr-zoom-header">
+          <div>
+            <span class="eyebrow">微信扫一扫 · 自动带入房间号</span>
+            <h2 id="qrZoomTitle">扫码加入本场游戏</h2>
+          </div>
+          <button id="qrZoomCloseButton" class="icon-modal-close" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="qr-zoom-body">
+          <div class="qr-zoom-frame">
+            <img id="qrZoomImage" class="qr-zoom-image" alt="放大的参与二维码" />
+          </div>
+          <div class="qr-zoom-meta">
+            <span class="muted">房间号</span>
+            <strong id="qrZoomCode" class="qr-zoom-code">----</strong>
+            <p>扫码后直接填写临时昵称即可参与，也可手动核对房间号。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/assets/host.js"></script>
+  </body>
+</html>

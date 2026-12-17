@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5e140c" />
+    <meta name="description" content="日常活动暖场小游戏，扫码即玩、免登录，支持多人同场互动、大屏实时排名和长辈友好的轻松模式。" />
+    <title>现场小游戏 · 扫码互动暖场</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="app-bg">
+      <div class="page-layer">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark">福</span>
+            <span>现场小游戏</span>
+          </div>
+          <div class="connection-pill">
+            <span class="connection-dot"></span>
+            <span>单场活动专用</span>
+          </div>
+        </header>
+
+        <main class="home-wrap">
+          <section class="home-hero">
+            <div class="home-copy">
+              <span class="eyebrow">扫码即玩 · 无需注册</span>
+              <h1>五款小游戏<br />现场一起玩</h1>
+              <p>
+                日常活动轻松暖场。扫码自动带入房间号，选个临时昵称就能玩，免登录，结束后大屏自动出榜。
+              </p>
+              <div class="home-actions">
+                <a class="primary-btn" href="/play">我是参与者</a>
+                <a class="secondary-btn" href="/host">主持人 / 大屏入口</a>
+              </div>
+              <div class="home-secondary-actions">
+                <a class="home-rules-btn home-practice" href="/play?practice=1">先试玩</a>
+                <button
+                  id="openRulesButton"
+                  class="home-rules-btn"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="rulesOverlay"
+                  aria-expanded="false"
+                >
+                  使用前请阅读
+                </button>
+                <button
+                  id="openFeedbackButton"
+                  class="home-rules-btn"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="feedbackOverlay"
+                  aria-expanded="false"
+                >
+                  提建议
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div
+      id="rulesOverlay"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rulesTitle"
+    >
+      <div class="rules-sheet">
+        <div class="rules-modal-header">
+          <div>
+            <span class="eyebrow">使用前请阅读</span>
+            <h2 id="rulesTitle">游戏平台使用规则</h2>
+          </div>
+          <div class="rules-modal-actions">
+            <span class="rules-updated">更新日期：2026-12-17</span>
+            <button id="closeRulesButton" class="icon-modal-close" type="button" aria-label="关闭">×</button>
+          </div>
+        </div>
+
+        <div class="rules-modal-body">
+          <p class="rules-intro">
+            多个主持人一起用时，平台按下面这些简单规则区分各自的房间。
+          </p>
+
+          <div class="privacy-note">
+            <strong>隐私说明</strong>
+            <span>参与游戏免登录，不保存手机号，也不接微信资料授权。请用临时昵称，昵称和分数会出现在房间排名中。房间数据只在服务器内存中保留，重建、闲置 6 小时或服务重启后清除。主持人浏览器可保留最近 20 轮排名并可手动清空。服务器另记匿名使用量。自愿提交的建议和选填联系方式会保存到服务器。建议正文公开，请勿写入个人信息，联系方式公开时会打码。</span>
+          </div>
+
+          <ol class="rules-grid">
+            <li>
+              <span class="rule-number">01</span>
+              <div>
+                <h3>创建房间</h3>
+                <p>主持人打开 <strong>/host</strong>，系统会马上自动分配一个当前没人用的 4 位房间号，比如 4826；如需更换房间，点右上角“重新创建房间”即可。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-number">02</span>
+              <div>
+                <h3>主持钥匙</h3>
+                <p>主持人页面会同时记住一串随机生成的主持密码，也就是“主持凭证”。开始游戏、提前结束、重新开始、换游戏时，系统都会核对房间号和这串密码，别的主持人控制不了这个房间。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-number">03</span>
+              <div>
+                <h3>加入哪个房间</h3>
+                <p>扫码后可随机取名，也可自己填。等待时可试玩 10 秒，试玩成绩不上榜。仅开局时在线的参与者进入本轮，同分并列。请主持人在开始前说明并列时的发奖办法。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-number">04</span>
+              <div>
+                <h3>多个主持人同时用</h3>
+                <p>每个主持人打开自己的大屏页面就行，一个浏览器页面就是一个房间。刷新页面还能接着用；把页面关掉后，通常需要重新创建房间。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-number">05</span>
+              <div>
+                <h3>人数和时间</h3>
+                <p>服务器现在最多同时开 100 个房间，每个房间最多 500 人。房间 6 小时没人用会自动清理；服务器重启后，所有房间也会清空。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-number">06</span>
+              <div>
+                <h3>房间号会不会重复</h3>
+                <p>正在用的房间不会重号。房间过期清掉以后，这个房间号以后可以再分给新建的房间使用。</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/assets/home.js"></script>
+  </body>
+</html>

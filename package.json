@@ -1,0 +1,22 @@
+{
+  "name": "yuanbao-live",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "单场活动用的扫码小游戏网页：五款长辈友好玩法、房间号、临时昵称、实时排行。",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "stats": "node src/analytics-store.js",
+    "test": "node --test",
+    "test:50": "node --test tests/live-50.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.3"
+  }
+}

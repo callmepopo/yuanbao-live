@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5e140c" />
+    <meta name="description" content="输入房间号和临时昵称，参加现场小游戏。" />
+    <title>参加现场小游戏</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body class="play-page">
+    <div id="connectionBanner" class="connection-banner hidden" role="status"></div>
+
+    <div id="normalLayer" class="page-layer">
+      <div class="phone-wrap">
+        <div class="phone-brand">
+          <div class="brand">
+            <span class="brand-mark">福</span>
+            <span>现场小游戏</span>
+          </div>
+          <div class="phone-top-actions">
+            <span id="phoneRoomTag" class="room-tag-light hidden"></span>
+            <button id="soundButton" class="phone-history-button" type="button" aria-pressed="true">音效开</button>
+          </div>
+        </div>
+
+        <section id="practicePicker" class="hidden">
+          <div class="card phone-card">
+            <span class="eyebrow">免进房 · 每次 10 秒</span>
+            <h1>选一款，先试试</h1>
+            <p>点游戏直接试玩，成绩不上榜。</p>
+            <div class="mode-row">
+              <strong>试玩难度</strong>
+              <div class="mode-switch" role="group" aria-label="试玩难度">
+                <button type="button" data-mode="standard" aria-pressed="true">标准</button>
+                <button type="button" data-mode="easy" aria-pressed="false">轻松</button>
+              </div>
+            </div>
+            <div id="practiceGames" class="practice-games"></div>
+            <a class="ghost-btn practice-back" href="/">返回首页</a>
+          </div>
+        </section>
+
+        <section id="joinView" class="hidden">
+          <div class="card phone-card">
+            <span class="eyebrow">扫码参与</span>
+            <h1>取个昵称，一起玩</h1>
+            <p>核对大屏上的房间号，自己取名或点「随机昵称」。</p>
+            <div id="joinError" class="error-box hidden" role="alert"></div>
+            <form id="joinForm" novalidate>
+              <div class="field">
+                <label for="roomCode">房间号</label>
+                <input
+                  id="roomCode"
+                  name="roomCode"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  autocomplete="off"
+                  placeholder="例如 4826"
+                  aria-describedby="joinError"
+                />
+              </div>
+              <div class="field">
+                <div class="nickname-row">
+                  <label for="username">临时昵称</label>
+                  <button type="button" id="randomNameButton" class="nickname-button">随机昵称</button>
+                </div>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  maxlength="12"
+                  autocomplete="off"
+                  placeholder="例如开心锦鲤"
+                />
+              </div>
+              <button id="joinButton" class="primary-btn" type="submit">进入房间</button>
+            </form>
+            <div class="phone-privacy">
+              不需要手机号、验证码或微信资料授权。请使用称呼或化名，不要填写真实姓名、手机号等个人信息。
+            </div>
+          </div>
+        </section>
+
+        <section id="lobbyView" class="hidden">
+          <div class="card player-lobby-card">
+            <div id="playerAvatar" class="player-avatar">福</div>
+            <h1 id="lobbyUsername">欢迎参加</h1>
+            <div class="lobby-status" id="lobbyStatus">已进入房间，等待主持人开始</div>
+            <div class="player-meta-grid">
+              <div class="player-meta">
+                <span>房间号</span>
+                <strong id="lobbyRoomCode">----</strong>
+              </div>
+              <div class="player-meta">
+                <span>当前在线</span>
+                <strong id="lobbyPlayerCount">0 人</strong>
+              </div>
+            </div>
+            <div class="player-tip">
+              <strong id="lobbyGameName">接元宝</strong>
+              <span class="mode-badge" id="lobbyDifficulty">标准模式</span><br />
+              <span id="lobbyGameInstruction">左右拖动篮子，接住金币和元宝</span>
+            </div>
+            <button id="practiceButton" type="button" class="primary-btn">试玩 10 秒</button>
+            <p class="practice-note" id="practiceNote">试玩不上榜，正式开始时自动切换</p>
+            <button id="lobbyLeaveButton" class="ghost-btn leave-room-btn" type="button">
+              更换房间 / 退出
+            </button>
+          </div>
+        </section>
+
+        <section id="submittingView" class="hidden">
+          <div class="card submitted-card">
+            <span class="submitted-emoji" id="submittedEmoji">🎉</span>
+            <h1 id="submittedTitle" role="status">正在提交成绩</h1>
+            <p id="submittedMessage">正在等待其他参与者完成，马上公布排名。</p>
+            <div id="submittedScore" class="submitted-score">0 分</div>
+          </div>
+        </section>
+
+        <section id="resultView" class="hidden">
+          <div class="card phone-card">
+            <span class="eyebrow">本轮结果</span>
+            <h1 id="resultUsername">恭喜完成</h1>
+            <div id="resultRoundMeta" class="result-round-meta"></div>
+            <div class="final-rank"><span id="resultRank">1</span><small>名</small></div>
+            <div id="resultScore" class="final-score-line">0 分 · 第 1 名</div>
+            <div id="resultSyncNotice" class="error-box hidden" role="status"></div>
+            <div id="miniBoard" class="mini-board"></div>
+            <div class="player-tip">
+              请留意现场大屏，并向工作人员出示本页面的昵称、轮次和名次领取奖品。
+            </div>
+            <button id="resultLeaveButton" class="ghost-btn leave-room-btn" type="button">
+              更换房间 / 退出
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="gameView" class="game-view hidden" aria-label="游戏区域">
+      <div class="game-canvas-shell">
+        <canvas id="gameCanvas" class="game-canvas"></canvas>
+      </div>
+      <div class="game-hud">
+        <div class="hud-pill">
+          <small id="hudScoreLabel">当前得分</small>
+          <strong id="hudScore">0</strong>
+        </div>
+        <button type="button" class="stop-practice hidden" id="stopPracticeButton">结束试玩</button>
+        <div class="hud-pill">
+          <small>剩余时间</small>
+          <strong id="hudTime">30</strong>
+        </div>
+      </div>
+      <div id="gameCountdown" class="game-countdown">3</div>
+      <div id="gameAnnounce" class="game-announce" aria-live="polite"></div>
+      <div class="game-bottom-hint">
+        <div id="gameHint" class="hint-pill">准备开始</div>
+        <div id="directionControls" class="direction-controls hidden">
+          <button id="moveLeft" class="direction-btn" type="button" aria-label="向左移动">‹</button>
+          <button id="moveRight" class="direction-btn" type="button" aria-label="向右移动">›</button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/assets/play.js"></script>
+  </body>
+</html>

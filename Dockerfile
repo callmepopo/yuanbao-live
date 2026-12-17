@@ -1,0 +1,19 @@
+FROM node:20-alpine
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY server.js ./
+COPY src ./src
+COPY public ./public
+
+USER node
+EXPOSE 3210
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=8s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3210/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+
+CMD ["node", "server.js"]

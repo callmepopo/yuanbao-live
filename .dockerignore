@@ -1,0 +1,17 @@
+.git
+.env*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jsonl
+*.tgz
+*.tar.gz
+data
+node_modules
+deploy
+tests
+*.md
+*.log
+playwright-report
+test-results
