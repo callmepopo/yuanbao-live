@@ -11,6 +11,8 @@ export const DEFAULT_GAME_ID = 'catch';
 export const GAME_IDS = ['catch', 'cash', 'mole', 'slice', 'match'];
 
 const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
+// A room nobody joined is released this long after its last host page went away.
+const EMPTY_ROOM_TTL_MS = 30 * 60 * 1000;
 const COUNTDOWN_MS = 3_000;
 const FINISH_GRACE_MS = 3_000;
 const MAX_PLAYERS_PER_ROOM = 500;
@@ -111,6 +113,7 @@ export class RoomManager {
     this.gameIds = options.gameIds ?? GAME_IDS;
     this.defaultGameId = options.defaultGameId ?? DEFAULT_GAME_ID;
     this.roomTtlMs = options.roomTtlMs ?? ROOM_TTL_MS;
+    this.emptyRoomTtlMs = options.emptyRoomTtlMs ?? EMPTY_ROOM_TTL_MS;
     this.countdownMs = options.countdownMs ?? COUNTDOWN_MS;
     this.finishGraceMs = options.finishGraceMs ?? FINISH_GRACE_MS;
     this.maxPlayersPerRoom =
@@ -132,7 +135,12 @@ export class RoomManager {
     const removedCodes = [];
 
     for (const [code, room] of this.rooms) {
-      if (now - room.updatedAt > this.roomTtlMs) {
+      const idle = now - room.updatedAt > this.roomTtlMs;
+      const abandoned =
+        room.players.size === 0 &&
+        room.hostConnections === 0 &&
+        now - room.hostAbsentSince > this.emptyRoomTtlMs;
+      if (idle || abandoned) {
         this.removeRoom(room, 'expired');
         removedCodes.push(code);
       }
@@ -183,12 +191,26 @@ export class RoomManager {
       startAt: null,
       endsAt: null,
       finishedAt: null,
+      hostConnections: 0,
+      hostAbsentSince: now,
       players: new Map(),
       playersByClient: new Map(),
     };
 
     this.rooms.set(code, room);
     return room;
+  }
+
+  hostConnected(room) {
+    room.hostConnections += 1;
+    room.hostAbsentSince = null;
+  }
+
+  hostDisconnected(room) {
+    room.hostConnections = Math.max(0, room.hostConnections - 1);
+    if (room.hostConnections === 0) {
+      room.hostAbsentSince = this.now();
+    }
   }
 
   validateDuration(value) {

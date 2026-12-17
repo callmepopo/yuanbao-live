@@ -832,8 +832,12 @@ function openSocket() {
         !hasConnectedOnce ||
         ['ROOM_NOT_FOUND', 'FORBIDDEN'].includes(message.code)
       ) {
+        // An empty room is released ~30 minutes after the host page went away
+        // (for example, the laptop slept). Nobody needs to rescan, so open a
+        // fresh room instead of showing an error on the big screen.
+        const roomWasEmpty = (currentState?.playerCount ?? 0) === 0;
         const shouldAutoRecreate =
-          !hasConnectedOnce &&
+          (!hasConnectedOnce || roomWasEmpty) &&
           ['ROOM_NOT_FOUND', 'FORBIDDEN'].includes(message.code) &&
           !autoRecoveredExpiredRoom;
         roomIdentity = null;

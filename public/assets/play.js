@@ -25,6 +25,11 @@ import {
 
 const PLAYER_STORAGE_KEY = 'yuanbao_player_identity';
 const CLIENT_STORAGE_KEY = 'yuanbao_client_id';
+// The phone keeps a random id plus the last room and nickname, so a participant
+// who closes the page and rescans the same QR code returns as the same player.
+// After this long the room is no longer rejoined automatically; only the
+// nickname is offered again.
+const PLAYER_IDENTITY_TTL_MS = 6 * 60 * 60 * 1000;
 
 const elements = {
   connectionBanner: document.querySelector('#connectionBanner'),
@@ -96,14 +101,14 @@ let wakeLockSentinel = null;
 let playedFinishRoundKey = '';
 
 function getClientId() {
-  let clientId = sessionStorage.getItem(CLIENT_STORAGE_KEY);
+  let clientId = localStorage.getItem(CLIENT_STORAGE_KEY);
 
   if (!clientId) {
     clientId =
       typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `client_${Date.now()}_${Math.random().toString(36).slice(2, 14)}`;
-    sessionStorage.setItem(CLIENT_STORAGE_KEY, clientId);
+    localStorage.setItem(CLIENT_STORAGE_KEY, clientId);
   }
 
   return clientId;
@@ -111,15 +116,16 @@ function getClientId() {
 
 function savePlayerIdentity(identity) {
   if (!identity) {
-    sessionStorage.removeItem(PLAYER_STORAGE_KEY);
+    localStorage.removeItem(PLAYER_STORAGE_KEY);
     return;
   }
 
-  sessionStorage.setItem(
+  localStorage.setItem(
     PLAYER_STORAGE_KEY,
     JSON.stringify({
       roomCode: identity.roomCode,
       username: identity.username,
+      savedAt: Date.now(),
     }),
   );
 }
@@ -127,7 +133,7 @@ function savePlayerIdentity(identity) {
 function readStoredPlayer() {
   try {
     const parsed = JSON.parse(
-      sessionStorage.getItem(PLAYER_STORAGE_KEY) || 'null',
+      localStorage.getItem(PLAYER_STORAGE_KEY) || 'null',
     );
 
     if (
@@ -136,10 +142,15 @@ function readStoredPlayer() {
       typeof parsed.username === 'string' &&
       parsed.username.trim()
     ) {
-      return parsed;
+      const savedAt = Number(parsed.savedAt) || 0;
+      return {
+        roomCode: parsed.roomCode,
+        username: parsed.username,
+        expired: Date.now() - savedAt > PLAYER_IDENTITY_TTL_MS,
+      };
     }
   } catch {
-    // Broken session storage should not block a new join.
+    // Broken storage should not block a new join.
   }
 
   return null;
@@ -747,11 +758,13 @@ function scheduleReconnect() {
   }, activeGame && !activeGame.practice ? 400 : 1400);
 }
 
-function returnToJoin(message) {
+function returnToJoin(message, { keepStoredIdentity = false } = {}) {
   desiredJoin = null;
   hasJoined = false;
   currentState = null;
-  savePlayerIdentity(null);
+  if (!keepStoredIdentity) {
+    savePlayerIdentity(null);
+  }
   cleanupActiveGame();
   releaseWakeLock();
   elements.phoneRoomTag.classList.add('hidden');
@@ -853,7 +866,8 @@ function openSocket() {
 
     socket = null;
     if (event.code === 4001) {
-      returnToJoin('这个参与页面已在其他窗口打开，请刷新后重试');
+      // The newer page now owns the identity this phone remembers; leave it.
+      returnToJoin('已在新打开的页面继续，请回到新页面参加', { keepStoredIdentity: true });
       return;
     }
 
@@ -1129,20 +1143,26 @@ const queryRoom = new URLSearchParams(location.search)
   .slice(0, 4);
 
 const storedPlayer = readStoredPlayer();
+const resumable = storedPlayer && !storedPlayer.expired;
 if (!queryRoom && new URLSearchParams(location.search).get('practice') === '1') {
   showPracticePicker();
-} else if (queryRoom?.length === 4 && (!storedPlayer || storedPlayer.roomCode !== queryRoom)) {
-  if (storedPlayer && storedPlayer.roomCode !== queryRoom) {
-    savePlayerIdentity(null);
+} else if (queryRoom?.length === 4 && (!resumable || storedPlayer.roomCode !== queryRoom)) {
+  if (storedPlayer) {
     elements.username.value = storedPlayer.username;
+    if (storedPlayer.roomCode !== queryRoom) {
+      savePlayerIdentity(null);
+    }
   }
   elements.roomCode.value = queryRoom;
   showNormalView('joinView');
-} else if (storedPlayer) {
+} else if (resumable) {
   elements.roomCode.value = storedPlayer.roomCode;
   elements.username.value = storedPlayer.username;
   beginJoin(storedPlayer);
 } else {
+  if (storedPlayer) {
+    elements.username.value = storedPlayer.username;
+  }
   if (queryRoom?.length === 4) {
     elements.roomCode.value = queryRoom;
   }

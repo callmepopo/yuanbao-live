@@ -61,7 +61,7 @@ function createFeedbackOverlayElement() {
   contentInput.rows = 3;
   contentInput.maxLength = MAX_CONTENT_LENGTH;
   contentInput.required = true;
-  contentInput.placeholder = '建议会公开展示，请勿填写姓名、电话、微信号等个人信息。';
+  contentInput.placeholder = '写下您的想法或建议。请勿在这里填写姓名、电话、微信号等个人信息。';
   contentField.append(contentLabelRow, contentInput);
 
   // Contact field
@@ -84,7 +84,7 @@ function createFeedbackOverlayElement() {
   contactInput.type = 'text';
   contactInput.maxLength = MAX_CONTACT_LENGTH;
   contactInput.autocomplete = 'off';
-  contactInput.placeholder = '如称呼、手机号、微信号或邮箱；公开列表会自动打码';
+  contactInput.placeholder = '需要回复时可留称呼、手机号或微信号';
   contactField.append(contactLabelRow, contactInput);
 
   const notice = document.createElement('div');
@@ -96,7 +96,7 @@ function createFeedbackOverlayElement() {
   submitRow.className = 'feedback-submit-row';
   const hint = document.createElement('span');
   hint.className = 'feedback-privacy-hint';
-  hint.textContent = '正文公开，请勿写入个人信息。选填联系方式仅用于沟通，公开时会打码。';
+  hint.textContent = '建议不会公开展示，仅维护人员可见；联系方式只用于回复您。';
   const submitButton = document.createElement('button');
   submitButton.id = 'submitFeedbackButton';
   submitButton.className = 'primary-btn feedback-submit-btn';
@@ -106,27 +106,7 @@ function createFeedbackOverlayElement() {
 
   form.append(contentField, contactField, notice, submitRow);
 
-  // History list section
-  const historySection = document.createElement('section');
-  historySection.className = 'feedback-history';
-  historySection.setAttribute('aria-labelledby', 'feedbackListTitle');
-  const historyHeader = document.createElement('div');
-  historyHeader.className = 'feedback-history-header';
-  const listTitle = document.createElement('h3');
-  listTitle.id = 'feedbackListTitle';
-  listTitle.textContent = '大家提过的建议';
-  const countBadge = document.createElement('span');
-  countBadge.id = 'feedbackCountBadge';
-  countBadge.className = 'feedback-count-badge';
-  countBadge.textContent = '共 0 条';
-  historyHeader.append(listTitle, countBadge);
-
-  const list = document.createElement('div');
-  list.id = 'feedbackList';
-  list.className = 'feedback-list';
-
-  historySection.append(historyHeader, list);
-  body.append(form, historySection);
+  body.append(form);
   sheet.append(header, body);
   overlay.append(sheet);
   document.body.append(overlay);
@@ -141,8 +121,6 @@ function createFeedbackOverlayElement() {
     contactCount,
     notice,
     submitButton,
-    countBadge,
-    list,
   };
 }
 
@@ -174,74 +152,12 @@ export function initFeedbackModal({ triggerButton, onStateChange } = {}) {
     refs.contactCount.classList.toggle('limit', contactLen >= MAX_CONTACT_LENGTH);
   }
 
-  function renderList(items, total) {
-    refs.countBadge.textContent = `共 ${Number(total) || 0} 条`;
-    refs.list.replaceChildren();
-
-    if (!Array.isArray(items) || items.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'feedback-empty';
-      empty.textContent = '还没有人提过建议，欢迎成为第一个！';
-      refs.list.append(empty);
-      return;
-    }
-
-    for (const item of items) {
-      const card = document.createElement('article');
-      card.className = 'feedback-item';
-
-      const meta = document.createElement('div');
-      meta.className = 'feedback-item-meta';
-
-      const author = document.createElement('span');
-      author.className = 'feedback-author';
-      author.textContent = item.author || '匿名热心用户';
-
-      const date = document.createElement('time');
-      date.className = 'feedback-date';
-      date.textContent = item.date || '';
-
-      meta.append(author, date);
-
-      const content = document.createElement('p');
-      content.className = 'feedback-item-content';
-      content.textContent = item.content || '';
-
-      card.append(meta, content);
-      refs.list.append(card);
-    }
-  }
-
-  async function loadList() {
-    refs.list.replaceChildren();
-    const loading = document.createElement('div');
-    loading.className = 'feedback-empty';
-    loading.textContent = '正在加载建议列表…';
-    refs.list.append(loading);
-
-    try {
-      const response = await fetch('/api/feedback', { cache: 'no-store' });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.error || '加载失败，请稍后重试');
-      }
-      renderList(payload.items || [], payload.total || 0);
-    } catch (error) {
-      refs.list.replaceChildren();
-      const failed = document.createElement('div');
-      failed.className = 'feedback-empty';
-      failed.textContent = error.message || '暂时无法加载建议列表';
-      refs.list.append(failed);
-    }
-  }
-
   function open() {
     clearNotice();
     updateCounters();
     refs.overlay.classList.remove('hidden');
     triggerButton?.setAttribute('aria-expanded', 'true');
     onStateChange?.(true);
-    loadList();
     refs.contentInput.focus();
   }
 
@@ -299,8 +215,7 @@ export function initFeedbackModal({ triggerButton, onStateChange } = {}) {
       refs.contentInput.value = '';
       refs.contactInput.value = '';
       updateCounters();
-      showNotice('感谢您的建议，已记录到下方列表中！', 'success');
-      renderList(payload.items || [], payload.total || 0);
+      showNotice('提交成功，感谢反馈', 'success');
     } catch (error) {
       showNotice(error.message || '提交失败，请稍后重试', 'error');
     } finally {

@@ -12,6 +12,8 @@ const publicDir = path.resolve(__dirname, '../public');
 const indexHtml = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
 const hostHtml = fs.readFileSync(path.join(publicDir, 'host.html'), 'utf8');
 const playHtml = fs.readFileSync(path.join(publicDir, 'play.html'), 'utf8');
+const readAsset = (name) => fs.readFileSync(path.join(publicDir, 'assets', name), 'utf8');
+const serverJs = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
 
 test('home page stays minimal, hides five games and three-step guide, and puts privacy inside modal', () => {
   assert.doesNotMatch(indexHtml, /现场三步开始/);
@@ -53,4 +55,20 @@ test('solo and waiting-room practice are separate from host-side demonstration',
   assert.match(hostHtml, /id="qrImage"[\s\S]*?class="card lobby-panel"[\s\S]*?id="demoCanvas"/);
   assert.doesNotMatch(hostHtml, /试玩|领奖标记|已领奖/);
   assert.match(hostHtml, /id="startRoundButton"[^>]*disabled/);
+});
+
+test('suggestions are submitted privately and never listed back', () => {
+  const modal = readAsset('feedback-modal.js');
+  assert.match(modal, /提交成功，感谢反馈/);
+  assert.doesNotMatch(modal, /feedbackList|大家提过的建议|renderList|loadList/);
+  assert.doesNotMatch(serverJs, /app\.get\(\s*['"]\/api\/feedback/);
+  assert.match(serverJs, /app\.post\(\s*['"]\/api\/feedback/);
+});
+
+test('a phone remembers its random id and last nickname, the host page keeps one room per tab', () => {
+  const play = readAsset('play.js');
+  assert.doesNotMatch(play, /sessionStorage/);
+  assert.match(play, /localStorage\.setItem\(CLIENT_STORAGE_KEY/);
+  assert.match(play, /PLAYER_IDENTITY_TTL_MS = 6 \* 60 \* 60 \* 1000/);
+  assert.match(readAsset('host.js'), /sessionStorage\.setItem\(HOST_STORAGE_KEY/);
 });

@@ -1,6 +1,6 @@
 {
   "name": "yuanbao-live",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "单场活动用的扫码小游戏网页：五款长辈友好玩法、房间号、临时昵称、实时排行。",

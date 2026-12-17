@@ -187,6 +187,39 @@ test('other players cannot join after a round starts and expired rooms disappear
   assert.equal(manager.rooms.size, 0);
 });
 
+test('a room nobody joined is released about 30 minutes after its host page went away', () => {
+  let code = 1000;
+  const { manager, advance } = createTestManager({
+    emptyRoomTtlMs: 30 * 60_000,
+    randomCode: () => (code += 1),
+  });
+  const neverOpened = manager.createRoom();
+  const hostWatching = manager.createRoom();
+  const hostLeft = manager.createRoom();
+  const withPlayer = manager.createRoom();
+  manager.hostConnected(hostWatching);
+  manager.hostConnected(hostLeft);
+  manager.hostConnected(withPlayer);
+  manager.joinPlayer(withPlayer.code, '已入场', 'client_waiting');
+
+  advance(10 * 60_000);
+  manager.hostDisconnected(hostLeft);
+  manager.hostDisconnected(withPlayer);
+
+  advance(20 * 60_000 + 1);
+  assert.deepEqual(manager.cleanupExpired(), [neverOpened.code]);
+
+  advance(10 * 60_000);
+  assert.deepEqual(manager.cleanupExpired(), [hostLeft.code]);
+  assert.ok(manager.rooms.has(hostWatching.code), 'an open host page keeps its empty room');
+  assert.ok(manager.rooms.has(withPlayer.code), 'rooms with participants keep the 6-hour rule');
+
+  manager.hostConnected(hostWatching);
+  manager.hostDisconnected(hostWatching);
+  advance(29 * 60_000);
+  assert.ok(manager.rooms.has(hostWatching.code), 'one of two host pages closing does not start the clock');
+});
+
 test('cash game uses the same 80ms scoring ceiling as the phone game', () => {
   const { manager, advance } = createTestManager();
   const room = manager.createRoom();

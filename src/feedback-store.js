@@ -6,7 +6,6 @@ import { RoomError } from './room-manager.js';
 export const MAX_FEEDBACK_CONTENT_LENGTH = 200;
 export const MAX_FEEDBACK_CONTACT_LENGTH = 50;
 export const MAX_STORED_FEEDBACK_ITEMS = 2000;
-export const DEFAULT_PUBLIC_FEEDBACK_LIMIT = 50;
 
 function stripControlChars(value) {
   return String(value ?? '')
@@ -49,47 +48,15 @@ export function normalizeFeedbackContact(raw) {
   return cleaned;
 }
 
-export function maskContact(rawContact) {
-  const contact = normalizeFeedbackContact(rawContact);
-  if (!contact) {
-    return '匿名热心用户';
-  }
-
-  // China mainland 11-digit mobile number (or digits with spaces/hyphens)
-  const compactDigits = contact.replace(/[\s-]/g, '');
-  if (/^1\d{10}$/.test(compactDigits)) {
-    return `${compactDigits.slice(0, 3)}****${compactDigits.slice(-4)}`;
-  }
-
-  // Email address
-  const emailMatch = contact.match(/^([^@\s]+)@([^@\s]+)$/);
-  if (emailMatch) {
-    const [, localPart, domain] = emailMatch;
-    const localChars = Array.from(localPart);
-    const prefix = localChars.slice(0, localChars.length >= 3 ? 2 : 1).join('');
-    return `${prefix}***@${domain}`;
-  }
-
-  // Generic handle (WeChat ID, nickname, landline, etc.)
-  const chars = Array.from(contact);
-  if (chars.length === 1) {
-    return `${chars[0]}***`;
-  }
-  if (chars.length === 2) {
-    return `${chars[0]}*`;
-  }
-  if (chars.length <= 6) {
-    return `${chars[0]}***${chars[chars.length - 1]}`;
-  }
-  return `${chars.slice(0, 2).join('')}****${chars.slice(-2).join('')}`;
-}
-
 function normalizeContactText(text) {
   return text
     .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
     .replace(/[０-９Ａ-Ｚａ-ｚ＠．＋－＿]/g, (character) => character.normalize('NFKC'));
 }
 
+// Suggestions are never shown publicly, but numbers and accounts typed into the
+// free text are still hidden before storage: only the optional contact field is
+// kept as written, for maintainers who want to reply.
 export function maskFeedbackContent(content, contact = '') {
   const supplied = normalizeContactText(contact).trim();
   let text = normalizeContactText(content);
@@ -100,24 +67,6 @@ export function maskFeedbackContent(content, contact = '') {
     .replace(/[\w.%+-]+\s*@\s*[\w-]+(?:\s*\.\s*[\w-]+)+/g, '【邮箱已隐藏】')
     .replace(/(?:微信号?|VX|WeChat|WX|QQ号?)\s*[:：是为]?\s*[a-z0-9_-]{4,}/gi, '【账号已隐藏】')
     .replace(/\+?\d(?:[\s()（）.·-]*\d){6,}[xX]?/g, '【号码已隐藏】');
-}
-
-export function formatFeedbackDate(timestamp) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Shanghai',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date(timestamp));
-    const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-    if (map.year && map.month && map.day) {
-      return `${map.year}-${map.month}-${map.day}`;
-    }
-  } catch {
-    // Fall back to ISO UTC date
-  }
-  return new Date(timestamp).toISOString().slice(0, 10);
 }
 
 export class FeedbackStore {
@@ -167,25 +116,6 @@ export class FeedbackStore {
     }
   }
 
-  toPublicItem(entry) {
-    return {
-      id: entry.id,
-      content: maskFeedbackContent(entry.content, entry.contact),
-      author: maskContact(entry.contact),
-      date: formatFeedbackDate(entry.createdAt),
-      createdAt: entry.createdAt,
-    };
-  }
-
-  listPublic(limit = DEFAULT_PUBLIC_FEEDBACK_LIMIT) {
-    const safeLimit = Math.max(1, Math.min(200, Number(limit) || DEFAULT_PUBLIC_FEEDBACK_LIMIT));
-    const recent = this.entries.slice(-safeLimit).reverse();
-    return {
-      total: this.entries.length,
-      items: recent.map((entry) => this.toPublicItem(entry)),
-    };
-  }
-
   add({ content, contact = '' }) {
     const cleanContent = normalizeFeedbackContent(content);
     const cleanContact = normalizeFeedbackContact(contact);
@@ -204,7 +134,7 @@ export class FeedbackStore {
         const serialized = `${nextEntries.map((item) => JSON.stringify(item)).join('\n')}\n`;
         fs.writeFileSync(this.filePath, serialized, 'utf8');
         this.entries = nextEntries;
-        return this.toPublicItem(entry);
+        return { id: entry.id, createdAt: entry.createdAt };
       }
       fs.appendFileSync(this.filePath, `${JSON.stringify(entry)}\n`, 'utf8');
     }
@@ -213,6 +143,6 @@ export class FeedbackStore {
     if (this.entries.length > this.maxItems) {
       this.entries = this.entries.slice(-this.maxItems);
     }
-    return this.toPublicItem(entry);
+    return { id: entry.id, createdAt: entry.createdAt };
   }
 }

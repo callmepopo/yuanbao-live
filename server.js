@@ -155,11 +155,6 @@ app.get('/favicon.ico', (request, response) => {
   response.status(204).end();
 });
 
-app.get('/api/feedback', (request, response) => {
-  response.setHeader('Cache-Control', 'no-store');
-  response.json(feedbackStore.listPublic(50));
-});
-
 app.post('/api/feedback', (request, response, next) => {
   try {
     if (!allowFeedbackSubmission(request.ip)) {
@@ -170,16 +165,12 @@ app.post('/api/feedback', (request, response, next) => {
       );
     }
 
-    const item = feedbackStore.add({
+    feedbackStore.add({
       content: request.body?.content,
       contact: request.body?.contact,
     });
-    const list = feedbackStore.listPublic(50);
-    response.status(201).json({
-      item,
-      total: list.total,
-      items: list.items,
-    });
+    response.setHeader('Cache-Control', 'no-store');
+    response.status(201).json({ ok: true });
   } catch (error) {
     next(error);
   }
@@ -492,6 +483,13 @@ function detachSocket(socket) {
     return;
   }
 
+  if (role === 'host') {
+    const room = manager.rooms.get(roomCode);
+    if (room) {
+      manager.hostDisconnected(room);
+    }
+  }
+
   if (role === 'player') {
     const replacementSocket = Array.from(wss.clients).find(
       (candidate) =>
@@ -577,6 +575,7 @@ wss.on('connection', (socket) => {
           detachSocket(socket);
           socket.roomCode = room.code;
           socket.role = 'host';
+          manager.hostConnected(room);
           if (room.replaces) {
             const previous = manager.rooms.get(room.replaces.code);
             if (previous?.hostToken === room.replaces.token) {
@@ -792,7 +791,7 @@ const cleanupTimer = setInterval(
       }
     }
   },
-  10 * 60_000,
+  60_000,
 );
 cleanupTimer.unref();
 
