@@ -39,8 +39,6 @@ const elements = {
   joinView: document.querySelector('#joinView'),
   practicePicker: document.querySelector('#practicePicker'),
   practiceGames: document.querySelector('#practiceGames'),
-  practiceButton: document.querySelector('#practiceButton'),
-  practiceNote: document.querySelector('#practiceNote'),
   stopPracticeButton: document.querySelector('#stopPracticeButton'),
   lobbyView: document.querySelector('#lobbyView'),
   submittingView: document.querySelector('#submittingView'),
@@ -49,7 +47,6 @@ const elements = {
   joinForm: document.querySelector('#joinForm'),
   roomCode: document.querySelector('#roomCode'),
   username: document.querySelector('#username'),
-  randomNameButton: document.querySelector('#randomNameButton'),
   joinButton: document.querySelector('#joinButton'),
   playerAvatar: document.querySelector('#playerAvatar'),
   lobbyUsername: document.querySelector('#lobbyUsername'),
@@ -93,7 +90,6 @@ let currentState = null;
 let activeGame = null;
 let animationFrame = null;
 let finishRetryTimer = null;
-let suggestedName = '';
 let activePointerId = null;
 let directionValue = 0;
 let announceTimer = null;
@@ -581,7 +577,6 @@ function startGame(state, practice = false) {
   const now = performance.now();
   const game = {
     practice,
-    difficulty: state.difficulty,
     roundId: state.roundId,
     gameId: catalog.id,
     game: gameInstance,
@@ -624,12 +619,8 @@ function stopPractice() {
     return;
   }
   cleanupActiveGame();
-  if (currentState) {
-    renderLobby(currentState);
-  } else {
-    showNormalView('practicePicker');
-    releaseWakeLock();
-  }
+  showNormalView('practicePicker');
+  releaseWakeLock();
 }
 
 function finishActiveGame() {
@@ -658,8 +649,6 @@ function renderLobby(state) {
   elements.lobbyRoomCode.textContent = state.roomCode;
   const waiting = state.status === 'lobby';
   elements.lobbyStatus.textContent = waiting ? '已进入房间，等待主持人开始' : '本轮开局时您已离线，请等待下一轮';
-  elements.practiceButton.classList.toggle('hidden', !waiting);
-  elements.practiceNote.classList.toggle('hidden', !waiting);
   elements.lobbyPlayerCount.textContent = `${state.connectedPlayerCount} 人`;
   elements.lobbyGameName.textContent = catalog.name;
   elements.lobbyDifficulty.textContent = `${difficultyName(state.difficulty)}模式`;
@@ -721,17 +710,13 @@ function handleState(state) {
   currentState = state;
 
   if (state.status === 'lobby' || !state.self?.inRound) {
-    if (activeGame?.practice && state.status === 'lobby' &&
-        activeGame.gameId === state.gameId && activeGame.difficulty === state.difficulty) {
-      return;
-    }
     cleanupActiveGame();
     renderLobby(state);
     return;
   }
 
   if (state.status === 'countdown' || state.status === 'playing') {
-    if (!activeGame || activeGame.practice || activeGame.roundId !== state.roundId) {
+    if (!activeGame || activeGame.roundId !== state.roundId) {
       startGame(state);
     }
     if (state.self.finishAccepted) {
@@ -795,7 +780,6 @@ function openSocket() {
         type: 'player_join',
         roomCode: desiredJoin.roomCode,
         username: desiredJoin.username,
-        autoNickname: desiredJoin.autoNickname,
         clientId: getClientId(),
       }),
     );
@@ -817,7 +801,6 @@ function openSocket() {
       hasJoined = true;
       clearJoinError();
       desiredJoin.username = message.data.self.username;
-      desiredJoin.autoNickname = false;
       elements.username.value = desiredJoin.username;
       savePlayerIdentity(desiredJoin);
       setBanner('');
@@ -937,51 +920,12 @@ function beginJoin(identity) {
   desiredJoin = {
     roomCode: identity.roomCode,
     username: identity.username,
-    autoNickname: identity.autoNickname === true,
   };
   hasJoined = false;
   clearJoinError();
   setBanner('');
   openSocket();
 }
-
-elements.username.addEventListener('input', () => {
-  suggestedName = '';
-});
-
-elements.randomNameButton.addEventListener('click', async () => {
-  const roomCode = elements.roomCode.value;
-  if (!/^\d{4}$/.test(roomCode)) {
-    showJoinError('请先填写大屏上的 4 位房间号');
-    elements.roomCode.focus();
-    return;
-  }
-  clearJoinError();
-  const previousValue = elements.username.value;
-  elements.randomNameButton.disabled = true;
-  try {
-    const response = await fetch('/api/nickname', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ roomCode, previous: suggestedName }),
-    });
-    const payload = await response.json();
-    if (roomCode !== elements.roomCode.value || previousValue !== elements.username.value || desiredJoin) {
-      return;
-    }
-    if (!response.ok) {
-      showJoinError(payload.error || '暂时无法生成昵称');
-      return;
-    }
-    suggestedName = payload.username;
-    elements.username.value = suggestedName;
-    elements.randomNameButton.textContent = '换一个';
-  } catch {
-    showJoinError('暂时无法生成昵称，请重试或自己填写');
-  } finally {
-    elements.randomNameButton.disabled = false;
-  }
-});
 
 elements.roomCode.addEventListener('input', () => {
   elements.roomCode.value = elements.roomCode.value
@@ -1024,7 +968,7 @@ elements.joinForm.addEventListener('submit', (event) => {
   elements.username.value = username;
   elements.joinButton.disabled = true;
   elements.joinButton.textContent = '正在进入…';
-  beginJoin({ roomCode, username, autoNickname: username === suggestedName });
+  beginJoin({ roomCode, username });
   setTimeout(() => {
     elements.joinButton.disabled = false;
     elements.joinButton.textContent = '进入房间';
@@ -1067,11 +1011,6 @@ elements.soundButton.addEventListener('click', () => {
 
 elements.lobbyLeaveButton.addEventListener('click', leaveCurrentRoom);
 elements.resultLeaveButton.addEventListener('click', leaveCurrentRoom);
-elements.practiceButton.addEventListener('click', () => {
-  if (currentState?.status === 'lobby' && !activeGame) {
-    startPractice(currentState.gameId, currentState.difficulty);
-  }
-});
 elements.stopPracticeButton.addEventListener('click', stopPractice);
 
 function showPracticePicker() {

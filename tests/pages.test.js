@@ -47,11 +47,11 @@ test('host topbar exposes recreate room and feedback buttons and all five games 
   }
 });
 
-test('solo and waiting-room practice are separate from host-side demonstration', () => {
+test('solo practice is available from the home page and room entry uses manual nicknames', () => {
   assert.match(indexHtml, /href="\/play\?practice=1">先试玩/);
   assert.match(playHtml, /id="practicePicker"/);
-  assert.match(playHtml, /id="lobbyView"[\s\S]*?id="practiceButton"[^>]*>试玩 10 秒/);
-  assert.match(playHtml, /id="randomNameButton"/);
+  assert.match(playHtml, /id="username"/);
+  assert.doesNotMatch(playHtml, /id="(?:practiceButton|practiceNote|randomNameButton)"|试玩 10 秒|随机昵称/);
   assert.match(hostHtml, /id="qrImage"[\s\S]*?class="card lobby-panel"[\s\S]*?id="demoCanvas"/);
   assert.doesNotMatch(hostHtml, /试玩|领奖标记|已领奖/);
   assert.match(hostHtml, /id="startRoundButton"[^>]*disabled/);

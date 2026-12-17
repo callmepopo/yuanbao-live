@@ -862,8 +862,7 @@ a {
 }
 
 .picker-header,
-.mode-row,
-.nickname-row {
+.mode-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -874,7 +873,6 @@ a {
   margin-bottom: 10px;
 }
 
-.nickname-button,
 .demo-button {
   padding: 0 14px;
   min-height: 40px;
@@ -885,11 +883,6 @@ a {
   background: #fff1cd;
 }
 
-.nickname-button {
-  min-height: 44px;
-}
-
-.nickname-button:hover,
 .demo-button:hover {
   background: var(--gold-300);
 }
@@ -923,8 +916,7 @@ a {
   box-shadow: 0 3px 7px rgba(98, 28, 10, 0.18);
 }
 
-.round-policy,
-.practice-note {
+.round-policy {
   color: var(--ink-700);
   font-size: 14px;
   line-height: 1.45;
@@ -1653,12 +1645,6 @@ a {
 
 .player-lobby-card .player-tip {
   font-size: 17px;
-}
-
-#practiceButton {
-  width: 100%;
-  margin-top: 18px;
-  font-size: 20px;
 }
 
 .practice-games {

@@ -45,7 +45,7 @@
           <div class="card phone-card">
             <span class="eyebrow">扫码参与</span>
             <h1>取个昵称，一起玩</h1>
-            <p>核对大屏上的房间号，自己取名或点「随机昵称」。</p>
+            <p>核对大屏上的房间号，填写大家熟悉的称呼或化名。</p>
             <div id="joinError" class="error-box hidden" role="alert"></div>
             <form id="joinForm" novalidate>
               <div class="field">
@@ -62,10 +62,7 @@
                 />
               </div>
               <div class="field">
-                <div class="nickname-row">
-                  <label for="username">临时昵称</label>
-                  <button type="button" id="randomNameButton" class="nickname-button">随机昵称</button>
-                </div>
+                <label for="username">临时昵称</label>
                 <input
                   id="username"
                   name="username"
@@ -103,8 +100,6 @@
               <span class="mode-badge" id="lobbyDifficulty">标准模式</span><br />
               <span id="lobbyGameInstruction">左右拖动篮子，接住金币和元宝</span>
             </div>
-            <button id="practiceButton" type="button" class="primary-btn">试玩 10 秒</button>
-            <p class="practice-note" id="practiceNote">试玩不上榜，正式开始时自动切换</p>
             <button id="lobbyLeaveButton" class="ghost-btn leave-room-btn" type="button">
               更换房间 / 退出
             </button>
